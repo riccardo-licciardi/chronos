@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+public/panel.css
+
+.env*
+!.env.example
+
+# Materiale privato e copia autonoma generata dalla build
+/GUIDA_TEST.md
+/REGIA.md
+/CHRONOS.html
