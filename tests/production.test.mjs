@@ -59,4 +59,14 @@ test("Versione Vite su localhost • avvio, registrazione, risposta e rientro", 
   await click("phase");
   await click("entry");
   assert.ok(w.document.querySelector("output"));
+  assert.ok(!html.includes("window.chronosTeam"));
+  w.document.dispatchEvent(new w.KeyboardEvent("keydown",{metaKey:true,altKey:true,code:"KeyR"}));
+  await flush();
+  await click("section:6");
+  await click("floorTest");
+  assert.equal(w.document.querySelectorAll(".tiles [data-cell]").length,25);
+  await click("floorNext");
+  assert.equal(w.document.querySelector(".target").dataset.cell,"D1");
+  assert.ok(w.document.querySelector(".floor > i"));
+  await click("desk");
 });

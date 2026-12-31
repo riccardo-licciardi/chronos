@@ -13,7 +13,7 @@ import {
   status,
 } from "../src/game.ts";
 import { order, stones } from "../src/config.ts";
-test("Quattro cristalli e recupero fisico", () => {
+test("Quattro pezzi e recupero fisico", () => {
     const g = fresh();
     g.started = true;
     const check = (x) => {
@@ -31,7 +31,7 @@ test("Quattro cristalli e recupero fisico", () => {
     recoverCase(g);
     assert.equal(count(g), 4);
     check("2146");
-    assert.equal(status(g, 2), "Installato");
+    assert.equal(status(g, 2), "Incastrato");
     assert.equal(submit(g, "31122026"), false);
     check("01012027");
     for (const i of [1, 1, 2]) authorize(g, i);
@@ -112,7 +112,18 @@ test("Console dal boot al 2027 con mouse virtuale", (t) => {
   input(["Orologio"]);
   input("914");
   click("home");
-  depart();
+  click("phase"); click("phase");
+  for(let i=0;i<21;i++)click("floorNext");
+  assert.match(d.body.textContent,/Avvia conto/);
+  const timers=[];
+  const oldTimeout=d.defaultView.setTimeout;
+  d.defaultView.setTimeout=fn=>timers.push(fn);
+  click("floorNext");
+  for(let i=0;i<5;i++)timers.shift()();
+  d.defaultView.setTimeout=oldTimeout;
+  assert.equal(d.querySelectorAll(".stable [data-cell]").length,25);
+  click("floorNext");
+  assert.equal(state().phase,"return");
   input("265");
   click("home");
   click("phase");
@@ -130,6 +141,8 @@ test("Console dal boot al 2027 con mouse virtuale", (t) => {
   assert.equal(count(state()),4);
   assert.match(d.body.textContent,/Prepara il salto/);
   depart();
+  assert.match(d.body.textContent,/Attiva cubo/);
+  assert.equal(d.querySelectorAll(".socket.lit svg").length,4);
   input("2146");
   input("01012027");
   for (const i of [0, 1, 2]) click("auth:" + i);
@@ -207,7 +220,7 @@ test("Isolamento dei vecchi salvataggi e limiti del volume", () => {
 test("Regia organizzata e soli applausi alla vittoria",t=>{
   const {w,d,click,hot,state,tick}=browser(t);
   hot("KeyR");
-  assert.equal(d.querySelectorAll(".control aside button").length,6);
+  assert.equal(d.querySelectorAll(".control aside button").length,7);
   assert.equal(d.querySelector("#musicFile"),null);
   click("section:2");
   assert.ok(!d.querySelector("#speaker").closest("[hidden]"));
@@ -246,7 +259,7 @@ test("ARIA legge soltanto su richiesta, lascia invariati i progressi e non inter
  const spoken=[]
  w.speechSynthesis={cancel(){},getVoices:()=>[{localService:true,lang:"it-IT",name:"Alice",voiceURI:"a"}],speak(line){spoken.push(line.text)}}
  w.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
- hot("KeyR");click("jump:3")
+ hot("KeyR");click("jump:1")
  const before=state()
  click("ask")
  assert.equal(spoken.length,0)
@@ -268,7 +281,7 @@ test("ARIA legge soltanto su richiesta, lascia invariati i progressi e non inter
  for(let i=0;i<3;i++)click("submit")
  assert.equal(d.querySelector(".questions"),null)
  assert.equal(spoken.length,5)
- assert.equal(state().id,3)
+ assert.equal(state().id,1)
 })
 test("Aiuto, effetti, salto fase e finale rapido", (t) => {
   const { d, click, hot, state, tick } = browser(t);
@@ -323,7 +336,7 @@ test("Squadra locale, nomi come testo e reset",t=>{
   const {w,d,click,hot}=browser(t);
   hot("KeyR");click("section:5");
   const fields=()=>d.querySelectorAll("[data-agent-name]");
-  assert.equal(fields()[0].value,"Agente 1");
+  assert.equal(fields()[0].value,w.chronosTeam?.[0]??"Agente 1");
   fields()[0].value="<b>Test</b>";
   click("names");
   assert.equal(JSON.parse(w.localStorage.getItem("chronos.team.v1"))[0],"<b>Test</b>");
@@ -332,5 +345,60 @@ test("Squadra locale, nomi come testo e reset",t=>{
   assert.equal(d.querySelector(".victory h2 b"),null);
   click("gallery");click("desk");click("section:5");
   fields()[0].value="";click("names");
-  assert.equal(fields()[0].value,"Agente 1");
+  assert.equal(fields()[0].value,w.chronosTeam?.[0]??"Agente 1");
+});
+
+test("Pavimento • voce, segnale, conferma manuale, regia, anteprima isolata",t=>{
+ const {w,d,click,hot,state,tick}=browser(t);
+ const spoken=[];
+ let sounds=0;
+ w.speechSynthesis={cancel(){},getVoices:()=>[],speak(line){spoken.push(line.text)}};
+ w.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
+ const param={setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}};
+ w.AudioContext=class{
+   currentTime=0;
+   createGain(){return {gain:param,connect(){}}}
+   createOscillator(){return {frequency:param,connect:node=>node,start(){sounds++},stop(){}}}
+ };
+ const speechQueue=new Map();let id=0;
+ w.setTimeout=fn=>{speechQueue.set(++id,fn);return id};
+ w.clearTimeout=n=>speechQueue.delete(n);
+ hot("KeyR");click("section:6");click("floorDemo");
+ speechQueue.get(id)();
+ assert.equal(d.querySelector(".target").dataset.cell,"A1");
+ assert.match(spoken.at(-1),/Analista.*piede destro sul rosso/);
+ assert.equal(sounds,1);
+ for(let i=0;i<20;i++)tick();
+ assert.equal(sounds,1);
+ hot("ArrowRight");assert.equal(sounds,4);
+ assert.equal(d.querySelector(".target").dataset.cell,"D1");
+ hot("ArrowLeft");hot("KeyB");assert.equal(sounds,7);
+ hot("KeyP");hot("ArrowRight");hot("KeyP");assert.equal(sounds,7);
+ click("ask");assert.equal(d.querySelectorAll(".faq button").length,3);click("resume");
+ click("desk");click("section:1");click("jump:3");click("phase");click("phase");
+ click("floorNext");const saved=state();
+ assert.equal(restore(JSON.stringify(saved)).floorIndex,1);
+ hot("KeyR");click("floorDemo");hot("ArrowRight");hot("ArrowRight");click("desk");
+ assert.deepEqual(state(),saved);
+ click("floorSkip");assert.equal(state().floorIndex,7);
+ hot("KeyR");click("floorRetry");assert.equal(state().floorIndex,7);
+ hot("KeyR");click("floorRestart");assert.equal(state().floorIndex,0);
+});
+
+test("Pavimento • adattamento, salto e ripristino degli appoggi",t=>{
+ const {d,click,hot,state}=browser(t);
+ hot("KeyR");click("section:1");click("jump:3");click("phase");click("phase");
+ click("desk");click("floorEasy");
+ assert.match(d.querySelector(".cue").textContent,/Indica/);
+ click("floorNext");
+ assert.equal(d.querySelectorAll(".tiles .occupied").length,1);
+ click("desk");click("floorOmit");
+ assert.equal(state().floorIndex,2);
+ assert.equal(d.querySelectorAll(".tiles .occupied").length,1);
+ click("desk");click("floorRestart");
+ assert.equal(state().floorMask,0);
+ click("desk");click("floorSelect:3");
+ assert.equal(d.querySelectorAll(".tiles .occupied").length,12);
+ assert.equal(d.querySelector(".floor").dataset.from,"B2");
+ assert.equal(d.querySelector(".target").dataset.cell,"C2");
 });

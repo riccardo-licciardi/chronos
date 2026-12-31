@@ -1,8 +1,10 @@
 # CHRONOS — Prigionieri del tempo
 
-Applicazione web per l’avventura cooperativa di Capodanno 2026/2027. Tre agenti devono uscire dal ciclo del 21 dicembre, recuperare quattro cristalli e il nucleo temporale e sincronizzare la macchina con il nuovo anno. Le quattro sfide alternano esplorazione fisica e interazione con la centrale.
+Applicazione web per l’avventura cooperativa di Capodanno 2026/2027. Tre agenti devono uscire dal ciclo del 21 dicembre, recuperare quattro pezzi stampati in 3D, incastrarli per ricostruire il Cubo temporale e sincronizzare la macchina con il nuovo anno. Le quattro sfide alternano esplorazione fisica e interazione con la centrale.
 
-Apri la regia con ⌘⌥R e usa **Squadra → Salva nomi** per personalizzare i tre agenti. I nomi sono memorizzati nel browser, separatamente per localhost e GitHub Pages. I campi vuoti ripristinano i nomi generici.
+Apri la regia con ⌘⌥R e usa **Squadra → Salva nomi** per personalizzare i tre agenti. I nomi sono memorizzati nel browser, separatamente per localhost e GitHub Pages. I campi vuoti ripristinano i valori predefiniti. Il file facoltativo `team.local` contiene un array JSON di tre nomi in ordine Analista, Tecnico, Custode. È ignorato da Git. I nomi vengono inclusi nel server di sviluppo e nella copia privata CHRONOS.html. Pubblicare solo dist. I valori già personalizzati nel browser hanno precedenza.
+
+La prova 03 conserva gli appoggi dei tre partecipanti. I salvataggi della precedente griglia in corso ripartono dalla prima istruzione e conservano i pezzi ottenuti. Il sito non usa sensori. La conferma è manuale.
 
 ## Architettura
 
@@ -34,12 +36,13 @@ Usare un server alla volta. Dopo modifiche ai sorgenti eseguire `npm run build &
 | [src/config.ts](src/config.ts) | Missioni, codici, ordine, testi radio, ruoli, tempi e percorsi dei media |
 | [src/game.ts](src/game.ts) | Regole, prerequisiti, convalida e ripristino dello stato |
 | [src/aria.ts](src/aria.ts) | Schede narrative, ruoli, luoghi e istruzioni operative |
-| [src/organizer.ts](src/organizer.ts) | Anteprime isolate ed editor ARIA. Testi locali nella chiave chronos.aria.v1 |
+| [src/floor.ts](src/floor.ts) | Griglia 5 × 5, sequenza cooperativa di 18 movimenti e sincronizzazione finale |
+| [src/organizer.ts](src/organizer.ts) | Anteprime isolate ed editor ARIA. Testi locali nella chiave chronos.aria.floor.v1 |
 | [src/questions.ts](src/questions.ts) | Domande, risposte e selezione del gruppo pertinente |
 | [src/guide.ts](src/guide.ts) | Presentazione delle fasi, pannello di aiuto e sequenza finale |
 | [src/runtime.ts](src/runtime.ts) | Input, regia, temporizzazioni, persistenza e passaggi tra scene |
 | [src/view.ts](src/view.ts) e [src/panel.scss](src/panel.scss) | Console, strumentazione, stili e animazioni |
-| [src/audio.ts](src/audio.ts) e [src/speech.ts](src/speech.ts) | Applausi finali e voce di ARIA su richiesta |
+| [src/audio.ts](src/audio.ts) e [src/speech.ts](src/speech.ts) | Applausi finali, risposte vocali e, nella 03, segnali e lettura automatica dei movimenti |
 | [src/main.ts](src/main.ts) e [src/portable.ts](src/portable.ts) | Ingressi Vue e portatile |
 
 I media locali vanno in `public/`. La grafica è calibrata su `public/panel.png`.

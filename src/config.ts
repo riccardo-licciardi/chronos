@@ -20,9 +20,9 @@ export const config = {
   roles: ["Analista", "Tecnico", "Custode"],
   intro: [
     "21 dicembre 2026. Qui laboratorio CHRONOS. Primo salto nel tempo fra tre… due…",
-    "Interrompete il test! I quattro cristalli si sono dispersi. Ho perso il nucleo!",
+    "Interrompete il test! Il Cubo temporale si è spezzato! I quattro pezzi sono scomparsi!",
     "Ogni notte torniamo al 21 dicembre. Al risveglio nessuno ricorda il giorno prima.",
-    "Solo voi tre ricordate. Seguite l’agente con il mio diario. Trovate i cristalli e riportateci al primo gennaio 2027.",
+    "Solo voi tre ricordate. Seguite l’agente con il mio diario. Ricostruite il cubo e riportateci al primo gennaio 2027.",
   ],
 };
 export const morse: Record<string, string> = {
@@ -85,13 +85,13 @@ export const missions: Record<number, Mission> = {
     radio: "Ho già vissuto questo momento. Guardate cosa tengo in mano.",
   },
   3: {
-    title: "Il raggio temporale",
+    title: "Il pavimento temporale",
     stone: "Vita",
     color: "#62f486",
     brief:
-      "Nella dependance superate insieme la barriera di fili rossi. Recuperate il cristallo verde e il suo codice.",
+      "Venticinque celle di energia trattengono il pezzo Vita. Diventate parte del circuito! Quando ARIA vi chiama, muovete solo la mano o il piede indicato. Gli altri restano in posizione finché sono comodi.",
     code: "265",
-    radio: "Procedete con calma. L’agente può riattivare il passaggio.",
+    radio: "Procedete con calma. Se perdete l’equilibrio, fermatevi e riprovate.",
   },
   4: {
     title: "Il viaggiatore disperso",
@@ -106,7 +106,7 @@ export const missions: Record<number, Mission> = {
   12: {
     title: "La sincronizzazione finale",
     brief:
-      "Inserite i quattro supporti nella valigetta. Leggete le finestrelle da sinistra verso destra.",
+      "Incastrate i quattro pezzi per formare il Cubo temporale. Mostratelo all’agente per ottenere il codice.",
     code: "2146",
     radio:
       "Impostate il primo giorno del nuovo anno. Servono tre autorizzazioni.",
@@ -117,7 +117,7 @@ export const stones = order.filter((i) => missions[i].stone);
 export const label = (id: number) => id === 12 ? "Finale" : String(id).padStart(2, "0");
 export const signals: Record<number, string> = {
   1: "Circuiti accesi. Lo scienziato è nel loop!",
-  2: "Memoria ripristinata. Cercate i raggi rossi.",
+  2: "Memoria ripristinata. Il pavimento è instabile!",
   3: "Protezione attiva. In arrivo un segnale luminoso.",
-  4: "Nucleo recuperato. Pronti alla sincronizzazione!",
+  4: "Quattro pezzi recuperati. Ricostruite il cubo!",
 };

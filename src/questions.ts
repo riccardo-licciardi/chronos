@@ -5,7 +5,7 @@ type Trio = [Question, Question, Question];
 
 const intro: Trio = [
   ["Perché proprio noi?", "Ricordate quella notte di Halloween? Nel campo maledetto avete trovato una via d’uscita, insieme. Da allora, l’Agenzia sa di poter contare su di voi!"],
-  ["Che cosa è successo al tempo?", "Ascoltate… la mezzanotte si avvicina. Ma ogni volta che scocca, ci svegliamo nello stesso giorno! Se ritroviamo i cristalli, potremo riaccendere la macchina."],
+  ["Che cosa è successo al tempo?", "Ascoltate… la mezzanotte si avvicina. Ma ogni volta che scocca, ci svegliamo nello stesso giorno! Se ricostruiamo il Cubo temporale, potremo riaccendere la macchina."],
   ["Come facciamo squadra?", "Immaginate di essere in esplorazione. Uno nota un dettaglio, un altro lo ricorda… e il terzo capisce come usarlo! Prima di partire, assicuratevi che tutti abbiano un incarico."],
 ];
 
@@ -21,9 +21,9 @@ const challenges: Record<number, Trio> = {
     ["Che cosa confrontiamo?", "Fermi tutti! Immaginate di scattare una foto alla fine di ogni giro. Raccontatevi dove si trova ciascun oggetto. E se avete un dubbio, chiedete all’agente di rivedere la scena."],
   ],
   3: [
-    ["Come troviamo un varco?", "Attenzione, vedo raggi rossi! Prima di fare un passo, seguite un filo con lo sguardo, fino alla fine. Da che parte rimane spazio per passare con calma?"],
-    ["Chi guida la squadra?", "Da vicino, il percorso sembra un labirinto. Da lontano, invece… si vedono anche le curve! Chi resta fuori può indicare un passaggio alla volta, mentre un compagno avanza."],
-    ["E se tocchiamo un filo?", "Bip! La barriera si è svegliata. Restate dove siete e chiamate l’agente. Al suo via, ripartite piano. Quando raggiungete il cristallo, ricordate di portare con voi anche il supporto!"],
+    ["Come facciamo a sapere dove metterci?", "Agenti, guardate il pavimento temporale! Quando sentite il vostro nome, cercate la cella che brilla sullo schermo. Ascoltate quale mano o piede usare e controllate il colore. Un compagno può aiutarvi a trovare la casella!"],
+    ["Quando tocca a un altro bambino, possiamo muoverci?", "Ogni appoggio tiene acceso un pezzetto del circuito. Quando chiamo un compagno, restate in posizione finché siete comodi. Aspettate il vostro turno… la macchina ha bisogno di tutta la squadra!"],
+    ["E se non riusciamo a raggiungere un colore?", "Oh, una piccola interferenza! Fermatevi e rimettetevi comodi. Chiedete aiuto a chi guida la missione. Possiamo ripetere il comando o trovare un gesto più semplice. Nessuno viene eliminato!"],
   ],
   4: [
     ["Come scriviamo i lampi?", "Eccolo… un messaggio nel buio! Per un lampo breve, fate un puntino. Se la luce resta accesa più a lungo, tracciate una linea. Provate a dettare il ritmo a un compagno."],
@@ -33,8 +33,8 @@ const challenges: Record<number, Trio> = {
 };
 
 const finale: Trio = [
-  ["Dove vanno le pietre?", "Guardate la valigetta… sembra che ogni cristallo abbia lasciato un’impronta! Confrontate il simbolo sul supporto con quelli delle tasche. Quali si somigliano?"],
-  ["Quali numeri leggiamo?", "I vecchi codici hanno già fatto il loro lavoro. Adesso, guardate le finestrelle! Fate scorrere un dito lungo la fila, come se leggeste una parola."],
+  ["Come iniziamo il cubo?", "Sul mio radar vedo quattro pezzi sparsi… Sceglietene due e guardateli da tutti i lati. Dove c’è uno spazio vuoto? Quale parte potrebbe entrare proprio lì?"],
+  ["E se un pezzo non entra?", "Alt, agenti! Il nucleo è delicato. Provate a girare il pezzo, senza spingere. Se resta un gradino, tornate indietro di un incastro e provate un altro ordine."],
   ["Come completiamo il salto?", "Ci siamo quasi! Sul calendario della macchina, giorno e mese hanno due posti ciascuno. E dopo la data? Passatevi il mouse, così ogni agente potrà dare il suo via!"],
 ];
 
@@ -44,7 +44,7 @@ export function questions(g: Game, scene = ""): Trio {
 }
 
 export const defaults: Record<number, Trio> = {0: intro, ...challenges, 12: finale};
-const slot = "chronos.aria.v1";
+const slot = "chronos.aria.floor.v1";
 export function validTrio(value: unknown): value is Trio {
   return Array.isArray(value) && value.length === 3 &&
     value.every(pair => Array.isArray(pair) && pair.length === 2 &&
@@ -53,8 +53,18 @@ export function validTrio(value: unknown): value is Trio {
 }
 export function texts(id: number): Trio {
   try {
-    const saved = JSON.parse(localStorage.getItem(slot) || "{}")?.[id];
-    if (validTrio(saved)) return saved;
+    const current = localStorage.getItem(slot);
+    if (!current && id===3) return defaults[3];
+    const saved = JSON.parse(current ?? localStorage.getItem("chronos.aria.cube.v1") ?? localStorage.getItem("chronos.aria.v1") ?? "{}")?.[id];
+    if (validTrio(saved)) {
+      if (current) return saved;
+      // Aggiorna solo gli indizi legati ai vecchi oggetti, preservando gli altri.
+      const oldProp = /cristall[oi]|pietr[ae]|finestrelle|supporto verde/i;
+      saved.forEach((pair,i) => {
+        if (oldProp.test(pair.join(" "))) saved[i] = [...defaults[id][i]];
+      });
+      return saved;
+    }
   } catch { /* Il gioco resta disponibile con i testi inclusi. */ }
   return defaults[id];
 }

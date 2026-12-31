@@ -1,3 +1,4 @@
+import { cubeIcon } from "./cube.ts";
 import { escape } from "./escape.ts";
 import {questions} from "./questions.ts";
 import { agents, files, guide, tasks } from "./aria.ts";
@@ -13,7 +14,7 @@ export function briefing(g: Game, key: Button) {
   let heading = m.title,
     body = guide(g),
     cta = key("phase", g.id === 12 ? "Prepara il salto" : "Ricevuto"),
-    tag = g.id === 12 ? "Finale • 4/4 cristalli" : "Sfida " + label(g.id) + " di 4";
+    tag = g.id === 12 ? "Finale • 4/4 pezzi" : "Sfida " + label(g.id) + " di 4";
   let glyph = f.icon;
   switch (g.phase) {
     case "archive":
@@ -56,7 +57,7 @@ export function briefing(g: Game, key: Button) {
       cta = key("phase", "Cerca il primo segnale");
       break;
     case "plan":
-      tag = g.id === 12 ? "Finale • 4/4 cristalli" : "Piano di missione  /  " + label(g.id);
+      tag = g.id === 12 ? "Finale • 4/4 pezzi" : "Piano di missione  /  " + label(g.id);
       heading = f.place;
       body =
         "<label>" +
@@ -67,14 +68,14 @@ export function briefing(g: Game, key: Button) {
       cta =
         (g.id === 4
           ? key("practice", "Prova Morse", "cool")
-          : "") + key("phase", g.id === 12 ? "Apri la valigetta" : "Inizia missione");
+          : "") + key("phase", g.id === 12 ? "Costruiamo il cubo" : g.id === 3 ? "Attiva il pavimento temporale" : "Inizia missione");
       break;
     case "away":
       tag = g.id === 12 ? "Sincronizzazione" : "Squadra in missione";
       heading = f.place;
-      body = g.id === 12 ? f.steps[2] : f.steps[2] + "<p>Al rientro premete «Siamo tornati».</p>";
+      body = g.id === 12 ? f.steps[1] + " " + f.steps[2] : f.steps[2] + "<p>Al rientro premete «Siamo tornati».</p>";
       cta =
-        key("review", "Rileggi piano", "cool") + key("phase", g.id === 12 ? "Pietre in posizione" : "Siamo tornati");
+        key("review", "Rileggi piano", "cool") + key("phase", g.id === 12 ? "Cubo completato" : "Siamo tornati");
       break;
     case "core":
       tag = "Segnale decifrato";
@@ -83,9 +84,9 @@ export function briefing(g: Game, key: Button) {
       cta = key("phase", "Valigetta recuperata");
       break;
   }
-  return `<article class="briefing ${g.phase} mission-${g.id}"><div class="beacon">${orb}<b>${glyph}</b><span>A.R.I.A.</span><small>GUIDA DI BORDO</small></div>
+  return `<article class="briefing ${g.phase} mission-${g.id}"><div class="beacon">${orb}<b>${g.id===12 ? cubeIcon : glyph}</b><span>A.R.I.A.</span><small>GUIDA DI BORDO</small></div>
  <section><small>${tag}</small><h1>${heading}</h1><div aria-live="polite">${body}</div>
- ${g.phase === "plan" && [1, 2, 3].includes(g.id) ? '<div class="diagram">' + ({ 1: "ϟ　→　ϟ　→　ϟ", 2: "Diario　•　Orologio　•　Torcia", 3: "╱　　╲　　╱" } as Record<number, string>)[g.id] + "</div>" : ""}
+ ${g.phase === "plan" && [1, 2, 3].includes(g.id) ? '<div class="diagram">' + ({ 1: "ϟ　→　ϟ　→　ϟ", 2: "Diario　•　Orologio　•　Torcia", 3: "🔴　🩵　🟢　🟣" } as Record<number, string>)[g.id] + "</div>" : ""}
  <aside>${cta}</aside><div class="aux">${key("ask", "Chiedi ad ARIA", "cool")}</div></section></article>`;
 }
 export function questionBox(g: Game, key: Button, scene: string, selected: number) {
@@ -104,7 +105,7 @@ export function finalFrame(seconds: number, total: number) {
   if (elapsed < 6)
     return [
       "check",
-      "Controllo cristalli",
+      "Verifica del cubo",
       "Energia • Memoria • Vita • Spazio",
     ];
   if (elapsed < 12)

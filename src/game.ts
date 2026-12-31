@@ -1,4 +1,6 @@
 import { missions, order, stones, config } from "./config.ts";
+import { finish } from "./floor.ts";
+export const floorSettings = {floorVoice:true, floorMap:true, floorSeconds:5, floorVolume:65, floorEffects:true};
 export const phases = [
   "archive",
   "team",
@@ -13,6 +15,8 @@ export type Phase = (typeof phases)[number];
 export function fresh() {
   return {
     version: 2,
+    ...floorSettings,
+    floorIndex: 0, floorRevision:2, floorMask:0, floorEasy:false,
     id: 1,
     started: false,
     phase: "archive" as Phase,
@@ -42,7 +46,7 @@ export const count = (g: Game) =>
   stones.filter((i) => g.done.includes(i)).length;
 export function status(g: Game, i: number) {
   if (g.stage === 4) return "Attivo";
-  if (g.stage >= 1) return "Installato";
+  if (g.stage >= 1) return "Incastrato";
   if (g.done.includes(i)) return "Recuperato";
   return available(g).includes(i) ? "Localizzato" : "Sconosciuto";
 }
@@ -104,6 +108,17 @@ export function jump(id: number) {
 export function restore(raw: string): Game {
   const v = JSON.parse(raw),
     g = fresh();
+  if(v && v.version===2){
+    if(v.floorRevision===undefined){
+      Object.assign(v,{floorIndex:v.id===3 && v.phase==="return"?finish:0,floorRevision:2,floorMask:0,floorEasy:false});
+    }
+    if(v.floorRevision!==2 || !Number.isInteger(v.floorMask)||v.floorMask<0||v.floorMask>=2**19)throw Error();
+    for(const [k,value] of Object.entries({...floorSettings,floorIndex:0}))
+      if(!(k in v)) v[k]=value;
+    if(!Number.isInteger(v.floorIndex)||v.floorIndex<0||v.floorIndex>finish||
+      !Number.isInteger(v.floorSeconds)||v.floorSeconds<1||v.floorSeconds>10||
+      !Number.isInteger(v.floorVolume)||v.floorVolume<0||v.floorVolume>100) throw Error();
+  }
   if (
     !v ||
     Object.keys(g).some((k) => typeof v[k] !== typeof g[k as keyof Game]) ||

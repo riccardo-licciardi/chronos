@@ -1,3 +1,4 @@
+import { privateTeam } from "./team.mjs";
 import { build } from "esbuild";
 import {
   readFileSync as read,
@@ -26,5 +27,5 @@ const data =
   "data:image/png;base64," + read("public/panel.png").toString("base64");
 write(
   "CHRONOS.html",
-  html.replace("./panel.png", () => data),
+  privateTeam(html).replace("./panel.png", () => data),
 );

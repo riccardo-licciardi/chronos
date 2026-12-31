@@ -54,7 +54,7 @@ export function editAction(action:string) {
 }
 
 export const previews: Record<string,string> = {
-  victory:"Fuochi e coriandoli", travel:"Salto e countdown", acquire:"Cristallo",
+  victory:"Fuochi e coriandoli", travel:"Salto e countdown", acquire:"Pezzo del cubo",
   practice:"Lampi Morse",
 };
 export function gallery() {

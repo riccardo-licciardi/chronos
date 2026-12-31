@@ -52,3 +52,31 @@ export function audience(visible: boolean, paused: boolean, level: number) {
   if (paused) void ctx?.suspend();
   else if (ctx?.state === "suspended") void ctx.resume().catch(() => {});
 }
+
+const signals = {
+ start:[260,880,.48], move:[500,1150,.31], repeat:[700,940,.15],
+ level:[320,1420,.56], tick:[890,620,.19], finish:[370,1640,.62],
+ confirm:[420,610,.11], change:[930,460,.12]
+} as const;
+export function floorSound(volume:number,event:keyof typeof signals){
+ if(!volume || !window.AudioContext)return;
+ try {
+   prepareAudio();
+   const c=ctx!;
+   const pulse=(kind:keyof typeof signals,delay:number)=>{
+     const [a,b,length]=signals[kind], t=c.currentTime+delay;
+     const osc=c.createOscillator(), gain=c.createGain();
+     osc.frequency.setValueAtTime(a,t);
+     osc.frequency.exponentialRampToValueAtTime(b,t+length);
+     gain.gain.setValueAtTime(0,t);
+     gain.gain.linearRampToValueAtTime(volume*.002,t+.018);
+     gain.gain.setValueAtTime(volume*.002,t+length*.56);
+     gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+     osc.connect(gain).connect(c.destination);
+     osc.start(t);osc.stop(t+length);
+   };
+   if(event==="move"){pulse("confirm",0);pulse("change",.11);}
+   pulse(event,event==="move"?.23:0);
+   if(event==="repeat")pulse(event,.21);
+ }catch(e){console.warn("Segnale del pavimento non disponibile",e);}
+}

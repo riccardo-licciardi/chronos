@@ -1,4 +1,7 @@
-import {speak,quiet,populateVoices,selectVoice} from "./speech.ts";
+import { pieceIcon } from "./cube.ts";
+import {floorPanel,floorTeam,frames,starts,finish,hold,instruction} from "./floor.ts";
+import {floorSound} from "./audio.ts";
+import {later,speak,quiet,populateVoices,selectVoice} from "./speech.ts";
 import { editor, editAction, gallery, previews } from "./organizer.ts";
 import {questionBox,finalFrame} from "./guide.ts";
 import { questions } from "./questions.ts";
@@ -64,13 +67,54 @@ export function run(g: Game, paint: (html: string) => void) {
       warning = "Salvataggio non disponibile • esportare dalla regia";
     }
   }
+  let demoStep=0, remaining=0, clock=0;
+  const onFloor=()=>scene==="floorDemo" || (!scene && g.id===3 && g.phase==="away");
+  const index=()=>scene==="floorDemo"?demoStep:g.floorIndex;
+  function stopClock(){
+    clearTimeout(clock);
+    remaining=0;
+  }
+  function countFloor(){
+    clearTimeout(clock);
+    if(!remaining || paused || !onFloor())return;
+    floorSound(g.floorVolume,"tick");
+    clock=window.setTimeout(()=>{
+      if(--remaining===0) return moveTo(finish);
+      render();
+      countFloor();
+    },1000);
+  }
+  function announce(force=false){
+    const step=index();
+    quiet();
+    floorSound(g.floorVolume,force?"repeat":step===finish?"finish":step===0?"start":frames[step].move?"move":"level");
+    if(force||g.floorVoice)later(instruction(step,scene!=="floorDemo"&&g.floorEasy),g.voice);
+    if(force){
+      const panel=document.querySelector<HTMLElement>(".floor");
+      if(panel){panel.getAnimations?.({subtree:true}).forEach(anim=>{anim.currentTime=0;});panel.classList.remove("replayCue");void panel.offsetWidth;panel.classList.add("replayCue");}
+    }
+  }
+  function moveTo(step:number){
+    stopClock();
+    if(scene==="floorDemo")demoStep=step;
+    else {
+      if(step>g.floorIndex && g.floorEasy)g.floorMask|=1<<frames[g.floorIndex].count;
+      if(step<=g.floorIndex)g.floorMask&=(1<<(frames[step].count+(frames[step].move?0:1)))-1;
+      g.floorEasy=false;
+      g.floorIndex=step;
+      save();
+    }
+    render();
+    announce();
+  }
   function render() {
     const demo = scene === "preview";
     const party = (scene === "victory" || (demo && preview === "victory")) && !asking;
     const back = key("gallery","Torna alle anteprime","cool");
     audience(party, paused, g.fx);
     let overlay = "";
-    if (asking) overlay = questionBox(g,key,scene,selected);
+    if (asking) overlay = questionBox(scene==="floorDemo"?jump(3):g,key,scene,selected);
+    else if(onFloor()) overlay=floorPanel(g,index(),remaining,scene==="floorDemo",key,scene?0:g.floorMask,!scene&&g.floorEasy);
     else if (scene === "desk") overlay = director(g, test, section);
     else if (scene === "editor") overlay = editor(g.id);
     else if (scene === "gallery") overlay = gallery();
@@ -78,7 +122,7 @@ export function run(g: Game, paint: (html: string) => void) {
       const [,heading,description] = finalFrame(time,g.countdown);
       const content = preview === "travel" ? '<div class="jump '+finalFrame(time,g.countdown)[0]+'">'+description+'</div>'
         : preview === "practice" ? '<div class="lamp"></div><p>• —</p>'
-        : preview === "acquire" ? '<b style="color:#ff523e">◆</b> Energia'
+        : preview === "acquire" ? '<b style="color:#ff523e">' + pieceIcon + '</b> Energia'
         : "Recupero del segnale…";
       overlay = `<article class="scene ${preview}"><small>ANTEPRIMA</small><h1>${preview==="travel"?heading:previews[preview]}</h1><div>${content}</div></article><aside class="previewExit">${back}</aside>`;
     }
@@ -93,12 +137,13 @@ export function run(g: Game, paint: (html: string) => void) {
       overlay = `<article class="scene ${scene}"><small>CHRONOS　 /　 ${test ? "SIMULAZIONE" : "SISTEMA TEMPORALE"}</small><h1>${title}</h1><div>${body}</div><aside>${buttons}</aside></article>`;
     if (!asking && ["film","practice","morse"].includes(scene)) overlay=overlay.replace("</aside>",key("ask","Chiedi ad ARIA","cool")+"</aside>");
     paint(
-      `<div class="machine energy-${count(g)} ${g.reduced ? "reduced" : ""} ${paused ? "paused" : ""}"><div ${asking || scene || paused ? "inert" : ""}>${panel(g, view, entry, error, detail)}</div>${overlay}${paused ? '<article class="scene"><h1>Tempo sospeso</h1>' + key("pause", "Riprendi") + "</article>" : ""}${test || warning ? "<mark>" + (test ? "PROVA　" : "") + warning + "</mark>" : ""}</div>`,
+      `<div class="machine energy-${count(g)} ${g.reduced ? "reduced" : ""} ${paused ? "paused" : ""}"><div ${asking || scene || paused || onFloor() ? "inert" : ""}>${panel(g, view, entry, error, detail)}</div>${overlay}${paused ? '<article class="scene"><h1>Tempo sospeso</h1>' + key("pause", "Riprendi") + "</article>" : ""}${test || warning ? "<mark>" + (test ? "PROVA　" : "") + warning + "</mark>" : ""}</div>`,
     );
     if(scene==="desk") queueMicrotask(populateVoices);
     celebrate(party && !paused, g.reduced);
   }
   function close() {
+    stopClock();
     quiet();
     asking = false;
 
@@ -142,7 +187,7 @@ export function run(g: Game, paint: (html: string) => void) {
         break;
       case "core":
         recoverCase(g);
-        save("Cristallo blu recuperato");
+        save("Pezzo Spazio recuperato");
         home();
         return;
       case "tutorial":
@@ -155,6 +200,7 @@ export function run(g: Game, paint: (html: string) => void) {
         g.phase = "away";
         break;
       case "away":
+        if(g.id===3 && g.floorIndex!==finish)return;
         g.phase = "return";
         break;
       default:
@@ -162,6 +208,9 @@ export function run(g: Game, paint: (html: string) => void) {
     }
     save("Fase " + g.phase);
     home();
+    if(onFloor())announce();
+    else if(g.id===3 && g.phase==="plan" && g.floorVoice)
+      speak(floorTeam()+"… venticinque celle di energia trattengono il pezzo Vita! Quando sentite il vostro nome, muovete solo la mano o il piede indicato. Gli altri restano in posizione, se comodi. Se perdete l’equilibrio, fermatevi. Siete pronti?",g.voice);
   }
   function showQuestions() {
     selected = -1;
@@ -276,21 +325,63 @@ export function run(g: Game, paint: (html: string) => void) {
     const text = files[id].system;
     show(
       "acquire",
-      m.stone ? "Cristallo • " + m.stone : "Accesso autorizzato",
-      `<b style="color:${m.color || "#86fbff"}">◆</b>${text}<p>${count(g)}/4 cristalli • ${signals[count(g)] || "Segnale stabile"}</p>`,
+      m.stone ? "Pezzo • " + m.stone : "Accesso autorizzato",
+      `<b style="color:${m.color || "#86fbff"}">${pieceIcon}</b>${text}<p>${count(g)}/4 pezzi • ${signals[count(g)] || "Segnale stabile"}</p>`,
       key("home", "Continua"),
       g.fast ? 2 : 8,
     );
   }
   function change(state: Game) {
-    const { fx, voice, countdown, fast, reduced } = g;
-    Object.assign(g, state, { fx, voice, countdown, fast, reduced });
+    const { fx, voice, floorVoice, floorEffects, floorMap, floorSeconds, floorVolume, countdown, fast, reduced } = g;
+    Object.assign(g, state, { fx, voice, floorVoice, floorEffects, floorMap, floorSeconds, floorVolume, countdown, fast, reduced });
     save("Regia • ripristino " + g.id);
     home();
   }
   function action(raw: string) {
     const [a, v] = raw.split(":"),
       i = Number(v);
+    if(scene==="desk" && (a==="floorDemo"||a==="floorTest")){
+      demoStep=starts[i]??0;
+      show("floorDemo","","");
+      return announce(a==="floorTest");
+    }
+    if(scene==="desk" && (a==="floorVoice"||a==="floorMap"||a==="floorEffects")){
+      g[a]=!g[a];save();return render();
+    }
+    if(scene==="desk" && g.id===3 && g.phase==="away" && a.startsWith("floor")){
+      const current=frames[g.floorIndex],level=current.level;
+      if(a==="floorEasy" && current.move){
+        g.floorEasy=true;save();close();render();return announce();
+      }
+      if(a==="floorOmit" && current.move){
+        g.floorEasy=true;close();return moveTo(g.floorIndex+1);
+      }
+      if(a==="floorSelect" && starts[i]!==undefined){close();return moveTo(starts[i]);}
+      if(["floorRestart","floorRetry","floorSkip"].includes(a)){
+        close();
+        return moveTo(a==="floorRestart"?0:a==="floorRetry"?starts[level]:starts[level+1]??finish);
+      }
+      if(["floorNext","floorBack","floorRepeat"].includes(a)){
+        close();render();return action(a);
+      }
+    }
+    if(onFloor() && !asking && !paused){
+      if(a==="floorBack"){
+        if(remaining){stopClock();return render();}
+        return moveTo(Math.max(0,index()-1));
+      }
+      if(a==="floorNext" && !remaining){
+        if(index()===finish)return scene==="floorDemo"?show("desk","",""):advance();
+        if(index()===hold){
+          quiet();remaining=g.floorSeconds;render();return countFloor();
+        }
+        return moveTo(index()+1);
+      }
+      if(a==="desk" || (scene==="floorDemo" && a==="close")){section=6;return show("desk","","");}
+      if(a==="replay"||a==="floorRepeat"){if(!remaining)announce(true);return;}
+      if((a==="ask"||a==="help")&&!remaining){quiet();return showQuestions();}
+      if(a!=="pause" && (a!=="unlock" || scene==="floorDemo"))return;
+    }
     if(scene==="editor"){
       if(a==="desk" || a==="close"){
         if(document.querySelector(".editor[data-dirty]") && !confirm("Uscire senza salvare le modifiche?")) return;
@@ -329,7 +420,7 @@ export function run(g: Game, paint: (html: string) => void) {
       if(a==="quiet")return quiet();
       if(a==="question"||a==="replay"){
         const index=a==="replay"?selected:i;
-        const pair=questions(g,scene)[index];
+        const pair=questions(scene==="floorDemo"?jump(3):g,scene)[index];
         if(!pair)return;
         selected=index;
         render();
@@ -352,7 +443,7 @@ export function run(g: Game, paint: (html: string) => void) {
     if (a === "agent") {
       if (g.phase !== "team" || ![0, 1, 2].includes(i)) return;
       g.enrolled |= 1 << i;
-      save("Agente " + (i + 1));
+      save(config.roles[i]);
       render();
       return;
     }
@@ -450,6 +541,7 @@ export function run(g: Game, paint: (html: string) => void) {
         return;
       }
       paused = !paused;
+      if(onFloor())countFloor();
       render();
       return;
     }
@@ -484,8 +576,8 @@ export function run(g: Game, paint: (html: string) => void) {
           key(a === "reset" ? "confirm" : "clear", "Conferma"),
       );
     if (a === "clear") {
-      const { fx, voice, countdown, reduced, fast } = g;
-      Object.assign(g, fresh(), { fx, voice, countdown, reduced, fast });
+      const { fx, voice, floorVoice, floorEffects, floorMap, floorSeconds, floorVolume, countdown, reduced, fast } = g;
+      Object.assign(g, fresh(), { fx, voice, floorVoice, floorEffects, floorMap, floorSeconds, floorVolume, countdown, reduced, fast });
       save();
       view = entry = error = "";
       standby();
@@ -618,6 +710,7 @@ export function run(g: Game, paint: (html: string) => void) {
       if (!g.started) standby();
       else {
         home();
+        if(onFloor())announce();
       }
       return;
     }
@@ -694,7 +787,7 @@ export function run(g: Game, paint: (html: string) => void) {
   });
   document.addEventListener("drop", (e) => {
     const bin = (e.target as Element).closest<HTMLElement>("[data-bin]");
-    if (!bin || asking || scene || paused || view !== "entry") return;
+    if (!bin || asking || scene || paused || onFloor() || view !== "entry") return;
     e.preventDefault();
     const value = e.dataTransfer?.getData("text/plain");
     if (!value || !document.querySelectorAll("[draggable=true]").length) return;
@@ -715,6 +808,12 @@ export function run(g: Game, paint: (html: string) => void) {
     if (a) action(a);
   });
   document.addEventListener("keydown", (e) => {
+    if(onFloor() && !asking && e.metaKey && ["ArrowRight","ArrowLeft"].includes(e.code)){
+      e.preventDefault();
+      if(!e.repeat&&!paused)action(e.code==="ArrowRight"?"floorNext":"floorBack");
+      return;
+    }
+    if(scene==="floorDemo" && e.key==="Escape"){action("close");return;}
     if (e.key==="Escape" && ["preview","editor","gallery"].includes(scene)) {action("close");return;}
     if (e.metaKey) {
       const a =
@@ -791,6 +890,8 @@ export function run(g: Game, paint: (html: string) => void) {
     const el = e.target as HTMLInputElement,
       k = el.dataset.setting as
         | "fx"
+        | "floorSeconds"
+        | "floorVolume"
         | "voice"
         | "countdown"
         | "anomaly";
@@ -826,7 +927,7 @@ export function run(g: Game, paint: (html: string) => void) {
     true,
   );
   setInterval(() => {
-    if (paused || asking) return;
+    if (paused || asking || onFloor()) return;
     if (scene==="preview") {
       if(preview==="travel"){
         if(--time===0) preview="victory";

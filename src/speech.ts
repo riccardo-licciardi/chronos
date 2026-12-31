@@ -17,7 +17,13 @@ export function selectVoice(id:string) {
   try { localStorage.setItem(preference,id); } catch {}
 }
 let current:SpeechSynthesisUtterance | undefined;
+let waiting=0;
+export function later(text:string,volume:number){
+  quiet();
+  waiting=window.setTimeout(()=>speak(text,volume),700);
+}
 export function quiet() {
+  window.clearTimeout(waiting);
   if (current) { current=undefined; window.speechSynthesis?.cancel(); }
 }
 export function speak(text:string, level:number) {

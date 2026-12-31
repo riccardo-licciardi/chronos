@@ -1,3 +1,5 @@
+import {frames,hold,finish} from "./floor.ts";
+import { pieceIcon } from "./cube.ts";
 import { briefing } from "./guide.ts";
 import { files, guide, agents } from "./aria.ts";
 import { label as num, config, missions, stones, order, morse } from "./config.ts";
@@ -29,7 +31,7 @@ export function panel(
     if (view === "stone")
       return crt(
         missions[detail].stone!,
-        `<strong style="color:${missions[detail].color}">◆ ${status(g, detail)}</strong>${g.done.includes(detail) ? files[detail].system : missions[detail].title}`,
+        `<strong style="color:${missions[detail].color}">▣ ${status(g, detail)}</strong>${g.done.includes(detail) ? files[detail].system : missions[detail].title}`,
         back,
         key("archive", "Archivio"),
       );
@@ -57,7 +59,7 @@ export function panel(
     if (view === "lock")
       return crt(
         "Nucleo • bloccato",
-        "Recuperate i quattro cristalli e localizzate la valigetta.",
+        "Recuperate i quattro pezzi e localizzate la valigetta.",
         back,
         key("archive", "Archivio"),
       );
@@ -122,7 +124,7 @@ export function panel(
             : m.solution && !g.solved
               ? "Rispondi"
               : g.id === 12
-                ? "Installa"
+                ? "Attiva cubo"
                 : "Inserisci codice",
       ),
     );
@@ -135,20 +137,20 @@ export function panel(
  <div class="meter"><div>0　25　50　75　100</div><b style="transform:rotate(${(g.anomaly - 50) * 1.24}deg)"></b><span>Anomalia ${g.anomaly}%</span></div>
  <div class="housing" aria-hidden="true"></div>
  <div class="rotor" style="--speed:${16 - n * 2}s;opacity:${n ? 1 : 0.8}"></div>
- ${stones.map((i, j) => `<button aria-label="${missions[i].stone}" data-a="stone:${i}" class="socket ${g.done.includes(i) ? "lit" : ""}" style="left:${coords[j][0]}%;top:${coords[j][1]}%;--gem:${missions[i].color}"><i></i></button>`).join("")}
+ ${stones.map((i, j) => `<button aria-label="Pezzo ${missions[i].stone}" data-a="stone:${i}" class="socket ${g.done.includes(i) ? "lit" : ""}" style="left:${coords[j][0]}%;top:${coords[j][1]}%;--gem:${missions[i].color}">${pieceIcon}</button>`).join("")}
  <div class="systems">${stones
    .filter((i) => g.done.includes(i))
    .map((i) => '<i style="background:' + missions[i].color + '"></i>')
    .join("")}</div>
- <div class="counter">CRISTALLI　${n}/${stones.length}</div>
+ <div class="counter">PEZZI CUBO　${n}/${stones.length}</div>
  ${display()}
  <div class="ariaStrip">${key("ask", "◉ Chiedi ad ARIA", "cool")}</div>
  <footer>${["radio", "archive", "help", "core"].map((a, i) => key(a, "<span>" + ["Radio", "Archivio", "Aiuto", "Nucleo"][i] + "</span>", i === 3 && g.id === 12 ? "open" : "")).join("")}</footer>`;
 }
 export function director(g:Game,test:boolean,section:number) {
-  const tabs=["Partita","Sfide","Voce e testi ARIA","Finale ed effetti","Salvataggi","Squadra"];
-  const slider=(k:"voice"|"fx"|"countdown",label:string)=>
-    `<label>${label} <output>${g[k]}</output><input data-setting="${k}" type="range" min="${k==="countdown"?1:0}" max="${k==="countdown"?600:100}" value="${g[k]}"></label>`;
+  const tabs=["Partita","Sfide","Voce e testi ARIA","Finale ed effetti","Salvataggi","Squadra","Pavimento temporale"];
+  const slider=(k:"voice"|"fx"|"countdown"|"floorSeconds"|"floorVolume",label:string)=>
+    `<label>${label} <output>${g[k]}</output><input data-setting="${k}" type="range" min="${k==="countdown"||k==="floorSeconds"?1:0}" max="${k==="countdown"?600:k==="floorSeconds"?10:100}" value="${g[k]}"></label>`;
   const group=(title:string,controls:string,info="")=>`<section><h3>${title}</h3>${info?`<p>${info}</p>`:""}<div>${controls}</div></section>`;
   const minor=(a:string,l:string)=>key(a,l,"cool");
   const pages=[
@@ -156,8 +158,8 @@ export function director(g:Game,test:boolean,section:number) {
     group("Racconto",minor("intro","Inizio")+minor("radio","Messaggio radio")+minor("video","Filmato")+minor("image","Foto"))+
     group("Modalità",key("mode",test?"Riprendi partita":"Entra in prova"),"Prova e partita hanno progressi separati."),
     group("Fase corrente",minor("skip","Salta fase")+minor("unlock","Risolvi fase"),"Questi comandi possono convalidare una risposta.")+
-    group("Vai a una sfida",order.map(id=>minor("jump:"+id,id===12?"Sincronizzazione":num(id)+" · "+["Giardino","Scienziato","Laser","Morse"][id-1])).join(""),"Sostituisce i progressi con quelli necessari per la sfida scelta."),
-    group("Lettura degli indizi",slider("voice","Volume ARIA")+'<select id="speaker" aria-label="Voce italiana"></select>'+key("sample","Prova voce")+'<small class="voiceStatus" role="status"></small>',"ARIA legge solo la risposta scelta. Un cambio di voce avvia un breve ascolto.")+
+    group("Vai a una sfida",order.map(id=>minor("jump:"+id,id===12?"Sincronizzazione":num(id)+" · "+["Giardino","Scienziato","Pavimento","Morse"][id-1])).join(""),"Sostituisce i progressi con quelli necessari per la sfida scelta."),
+    group("Lettura degli indizi",slider("voice","Volume ARIA")+'<select id="speaker" aria-label="Voce italiana"></select>'+key("sample","Prova voce")+'<small class="voiceStatus" role="status"></small>',"ARIA legge gli indizi e guida la prova del pavimento. Un cambio di voce avvia un breve ascolto.")+
     group("Domande e risposte",key("editor","Modifica ARIA")+(g.started?minor("help","Domande attuali"):""),"Tre indizi per sfida. I testi valgono anche in modalità prova."),
     group("Anteprime",key("gallery","Anteprime animazioni"),"Guarda le quattro scene senza modificare la partita.")+
     group("Riproduzione",slider("countdown","Countdown in secondi")+slider("fx","Applausi")+minor("fast",g.fast?"Ritmo rapido":"Ritmo normale")+minor("reduce",g.reduced?"Effetti ridotti":"Effetti pieni"))+
@@ -165,10 +167,20 @@ export function director(g:Game,test:boolean,section:number) {
     group("Copia della partita",key("export","Esporta JSON")+minor("import","Importa JSON")+'<input type="file" accept=".json" hidden>'+minor("undo","Stato precedente"),"Importazione e ripristino sostituiscono i progressi nella modalità attiva.")+
     group("Ultime azioni",`<pre>${escape(g.log.slice(-3).join("\n")||"Nessuna azione registrata")}</pre>`)+
     group("Nuova partita",key("reset","Azzera","dangerReset"),"Richiede due conferme. I testi di ARIA restano salvati."),
-    group("Nomi degli agenti",config.roles.map((role,i)=>`<label>${role}<input data-agent-name maxlength="20" autocomplete="off" value="${escape(agents[i])}"></label>`).join("")+key("names","Salva nomi")+'<p id="namesStatus" role="status"></p>',"I nomi restano in questo browser. Lascia vuoti i campi per tornare ai nomi generici.")
+    group("Nomi degli agenti",config.roles.map((role,i)=>`<label>${role}<input data-agent-name maxlength="20" autocomplete="off" value="${escape(agents[i])}"></label>`).join("")+key("names","Salva nomi")+'<p id="namesStatus" role="status"></p>',"I nomi restano in questo browser. Lascia vuoti i campi per ripristinare i nomi predefiniti."),
+    group("Squadra",minor("section:5","Nomi e ruoli"),agents.map((n,i)=>escape(n)+" · "+config.roles[i]).join(" / "))+
+    group("Esperienza",minor("floorEffects",g.floorEffects?"Effetti pieni":"Effetti leggeri")+minor("floorMap",g.floorMap?"Griglia visibile":"Griglia nascosta")+slider("floorSeconds","Secondi di squadra"))+
+    group("Audio",slider("voice","Volume ARIA")+slider("floorVolume","Volume segnali")+minor("floorVoice",g.floorVoice?"Voce automatica • sì":"Voce automatica • no")+key("floorTest","Test istruzione completa"))+
+    group("Anteprima",key("floorDemo","Prova in anteprima")+[1,2,3,4].map(n=>minor("floorDemo:"+n,"Liv. "+(n+1))).join(""),"⌘ → conferma, ⌘ ← torna indietro. Esc chiude la simulazione.")+
+    (g.id===3 && g.phase==="away" ? group("Prova in corso",
+      key("floorNext",g.floorIndex===hold?"Avvia sincronizzazione":g.floorIndex===finish?"Ritira il codice":"Conferma movimento")+
+      minor("floorBack","Movimento precedente")+minor("floorRepeat","Ripeti istruzione")+
+      (frames[g.floorIndex].move?minor("floorEasy","Semplifica movimento")+minor("floorOmit","Salta movimento"):"")+
+      minor("floorRestart","Ricomincia prova")+minor("floorRetry","Ripeti livello")+minor("floorSkip","Salta livello")+
+      [0,1,2,3,4].map(n=>minor("floorSelect:"+n,"Vai a "+(n+1))).join(""),"Prima di saltare a un livello, controllate insieme gli appoggi sulla mappa."):"")
   ];
   return `<article class="desk control">
-    <header><h2>REGIA • ${test?"PROVA":"PARTITA"} • ${num(g.id)}</h2><span>${count(g)}/4 cristalli</span>${key("close","Torna al gioco")}</header>
+    <header><h2>REGIA • ${test?"PROVA":"PARTITA"} • ${num(g.id)}</h2><span>${count(g)}/4 pezzi</span>${key("close","Torna al gioco")}</header>
     <div class="workspace"><aside>${tabs.map((t,i)=>key("section:"+i,t,i===section?"active":"cool")).join("")}</aside>
     <div class="pages">${pages.map((html,i)=>`<div ${i===section?"":"hidden"}>${html}</div>`).join("")}</div></div>
     </article>`;

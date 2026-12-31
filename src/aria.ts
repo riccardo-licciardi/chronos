@@ -16,11 +16,11 @@ export const files: Record<number, Brief> = {
     gear: "Torce",
     icon: "ϟ",
     system: "Circuiti alimentati",
-    why: "Il radar ha trovato tre scariche in giardino. La pietra rossa è vicina, ma l’anomalia ha lasciato anche dei falsi segnali.",
+    why: "Il radar ha trovato tre scariche in giardino. Il pezzo Energia è vicino, ma l’anomalia ha lasciato anche dei falsi segnali.",
     steps: [
       "Uscite con l’agente e restate insieme. Cercate i cartoncini.",
       "Ognuno trovi un fulmine. Lasciate stare gli altri simboli.",
-      "Tornate con i tre fulmini numerati e la pietra rossa.",
+      "Tornate con i tre fulmini numerati e il pezzo Energia.",
     ],
     back: "Mettete i fulmini in fila dal più piccolo al più grande. Leggete i numeri sotto i simboli. Non ordinate le cifre per valore!",
   },
@@ -38,24 +38,24 @@ export const files: Record<number, Brief> = {
     back: "Quale oggetto era in un posto diverso al secondo giro? Selezionate una sola risposta e confermate.",
   },
   3: {
-    place: "Dependance",
-    gear: "Una guida e due osservatori",
+    place: "Centrale • Pavimento temporale",
+    gear: "Griglia colorata • Mani e piedi",
     icon: "✚",
     system: "Protezione della squadra attiva",
-    why: "Il cristallo verde protegge chi viaggia nel tempo. Una barriera di raggi lo separa da noi. Servono tre paia di occhi!",
+    why: "Agenti, il tempo ha invaso il pavimento! Venticinque celle reagiscono al contatto con mani e piedi. Stabilizzatele insieme per liberare il pezzo Vita.",
     steps: [
-      "Raggiungete la dependance insieme all’agente.",
-      "Indicatevi i passaggi tra i fili rossi. Procedete piano, uno alla volta.",
-      "Se toccate un filo rosso fermatevi e chiamate l’agente. Riportate la pietra verde.",
+      "Analista e Tecnico entrano dal lato TV. Custode dal lato opposto. Guardate il centro.",
+      "Seguite la casella luminosa. Mantenete gli appoggi solo se comodi.",
+      "L’agente conferma ogni mossa. Se perdete l’equilibrio, fermatevi!",
     ],
-    back: "Cercate le tre cifre sul supporto verde. Inseritele per completare la protezione della squadra.",
+    back: "Usate il codice mostrato al termine del conto. Inseritele per completare la protezione della squadra.",
   },
   4: {
     place: "Giardino • con l’agente",
     gear: "Foglio, matita e tabella Morse",
     icon: "• —",
     system: "Nucleo recuperato",
-    why: "Tre cristalli al sicuro! Il quarto è nella valigetta. Lo scienziato vi dirà dove si trova usando soltanto la luce.",
+    why: "Tre pezzi al sicuro! Il quarto è nella valigetta. Lo scienziato vi dirà dove si trova usando soltanto la luce.",
     steps: [
       "Un lampo breve è un punto. Un lampo lungo è una linea.",
       "Uno guarda, uno detta, uno scrive. A ogni pausa lunga separate le lettere.",
@@ -64,24 +64,24 @@ export const files: Record<number, Brief> = {
     back: "Confrontate i quattro gruppi di lampi con la tabella Morse. Scrivete le quattro lettere del luogo, senza punti o linee.",
   },
   12: {
-    place: "Centrale • valigetta aperta",
-    gear: "Quattro cristalli",
-    icon: "◇",
+    place: "Centrale • Cubo temporale",
+    gear: "Quattro pezzi del cubo",
+    icon: "▣",
     system: "Nucleo collegato",
-    why: "Cristallo blu recuperato! Adesso abbiamo tutte e quattro le pietre. Se riportiamo ogni cristallo al suo posto, il tempo potrà finalmente superare la mezzanotte.",
+    why: "Avete trovato il pezzo Spazio! Ora avete tutti e quattro i pezzi. Insieme formano il Cubo temporale, il cuore della macchina. Riuscite a ricostruirlo?",
     steps: [
-      "Aprite la valigetta insieme all’agente. Prendete una pietra a testa e sistemate insieme la quarta.",
-      "Fate combaciare i simboli dei supporti e degli alloggiamenti.",
-      "Leggete le quattro finestrelle da sinistra verso destra. Tornate al mouse.",
+      "Posate i quattro pezzi sul tavolo. Osservate gli incastri.",
+      "Ruotate i pezzi e uniteli senza forzare. Formate un cubo con sei facce piane.",
+      "Mostrate il cubo completo all’agente e chiedete il codice di attivazione.",
     ],
-    back: "Premete Installa e inserite le quattro cifre delle finestre. Dopo la verifica vi chiederò la data di arrivo.",
+    back: "Premete Attiva cubo e inserite le quattro cifre consegnate dall’agente. Dopo la verifica vi chiederò la data di arrivo.",
   },
 };
 const namesKey = "chronos.team.v1";
-const aliases = ["Agente 1", "Agente 2", "Agente 3"];
+const aliases = (globalThis as typeof globalThis & {chronosTeam?:string[]}).chronosTeam ?? ["Agente 1", "Agente 2", "Agente 3"];
 export const agents = [...aliases];
 function normalize(names: string[]) {
-  return aliases.map((fallback,i)=>names[i]?.trim().slice(0,20) || fallback);
+  return aliases.map((fallback,i)=>/^Agente [123]$/.test(names[i]) ? fallback : names[i]?.trim().slice(0,20) || fallback);
 }
 try {
   const saved = JSON.parse(localStorage.getItem(namesKey) || "[]");
@@ -98,7 +98,7 @@ export function teamName() {
 export const tasks = [
   "Raccogli gli indizi e controlla i codici.",
   "Aziona i comandi e osserva le macchine.",
-  "Custodisci le pietre e controlla i simboli.",
+  "Custodisci i pezzi fino al momento di costruire il cubo.",
 ];
 export const lines = {
   archive:
@@ -107,8 +107,8 @@ export const lines = {
     "Il tasto giallo vi fa avanzare. Avete un dubbio? Premete Chiedi ad ARIA e scegliete una domanda. Leggete insieme il mio indizio. Una risposta sbagliata non cancella mai una conquista.",
   date: "Il nucleo è acceso. Impostate il primo gennaio del duemilaventisette. Due cifre per il giorno, due per il mese e quattro per l’anno.",
   auth: "Ultimo controllo. Premete il vostro ruolo, uno alla volta. Al terzo comando partiremo insieme!",
-  core: "Segnale decifrato! Con l’agente recuperate la valigetta e il cristallo blu al suo interno. Premete Valigetta recuperata solo quando è qui con voi.",
-  final: "Verifico i quattro cristalli. Agenti, tenetevi pronti per il salto!",
+  core: "Segnale decifrato! Con l’agente recuperate la valigetta e il pezzo Spazio al suo interno. Premete Valigetta recuperata solo quando è qui con voi.",
+  final: "Verifico il Cubo temporale. Agenti, tenetevi pronti per il salto!",
   win: "Ce l’abbiamo fatta! Il tempo scorre di nuovo. Avete salvato il futuro. Buon anno, agenti!",
 };
 export function guide(g: Game) {
@@ -117,9 +117,9 @@ export function guide(g: Game) {
     return ["", lines.date, lines.auth, lines.final, lines.win][g.stage];
   if (g.solved)
     return (
-      "Risposta corretta! Chiedete all’agente la pietra " +
+      "Risposta corretta! Chiedete all’agente il pezzo " +
       missions[g.id].stone +
-      ". Poi digitate il codice di tre cifre del supporto."
+      ". Poi digitate il codice di tre cifre del biglietto."
     );
   if (g.phase === "core") return lines.core;
   if (g.phase === "archive") return lines.archive;
